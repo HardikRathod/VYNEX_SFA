@@ -1,0 +1,15 @@
+[
+  {"id":"countries","label":"Country","name":"Countries","group":"Geography","icon":"Globe2","fields":{}},
+  {"id":"states","label":"State","name":"States","group":"Geography","icon":"Map","fields":{"country":"countries"}},
+  {"id":"cities","label":"City","name":"Cities","group":"Geography","icon":"MapPin","fields":{"state":"states"}},
+  {"id":"codes","label":"Codes","name":"Codes","group":"Geography","icon":"Hash","fields":{"category":"text"}},
+  {"id":"companies","label":"Company","name":"Companies","group":"Organization","icon":"Building2","fields":{"tax_id":"text"}},
+  {"id":"sites","label":"Site / Location","name":"Sites / Locations","group":"Organization","icon":"LocateFixed","fields":{"company":"companies","city":"cities","address":"text"}},
+  {"id":"warehouses","label":"Warehouse","name":"Warehouses","group":"Organization","icon":"Warehouse","fields":{"site":"sites"}},
+  {"id":"users","label":"User","name":"Users","group":"Access control","icon":"Users","fields":{"email":"email","auth_id":"uuid"}},
+  {"id":"menus","label":"Menu","name":"Menus","group":"Access control","icon":"PanelsTopLeft","fields":{"module":"module"}},
+  {"id":"roles","label":"Roles","name":"Roles","group":"Access control","icon":"Shield","fields":{"modules":"modules"}},
+  {"id":"user-roles","label":"User Role Association","name":"User Role Associations","group":"Access control","icon":"Link2","fields":{"user":"users","role":"roles"}},
+  {"id":"document-series","label":"Document Series","name":"Document Series","group":"System","icon":"Files","fields":{"prefix":"text","next_number":"number"}},
+  {"id":"configuration","label":"Configuration","name":"Configuration","group":"System","icon":"Settings","fields":{"value":"text"}}
+]

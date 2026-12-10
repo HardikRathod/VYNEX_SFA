@@ -1,0 +1,47 @@
+name: Validate VYNEX SFA
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-local-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt
+      - env:
+          DATABASE_URL: postgresql://postgres:ci-local-only@localhost:${{ job.services.postgres.ports[5432] }}/postgres
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("create role anon; create role authenticated")
+              for migration in sorted(Path("supabase/migrations").glob("*.sql")):
+                  conn.execute(migration.read_text())
+          from backend.main import app
+          from fastapi.testclient import TestClient
+          with TestClient(app) as client:
+              assert client.get("/api/summary").status_code == 401
+          PY

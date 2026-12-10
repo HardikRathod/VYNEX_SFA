@@ -1,0 +1,11 @@
+[
+  {"code":"ADMIN_CODES","target":"codes","label":"Codes Master"},
+  {"code":"ADMIN_GEOGRAPHY","target":"geography","label":"City State Country Master"},
+  {"code":"ADMIN_COMPANY","target":"companies","label":"Company Master"},
+  {"code":"ADMIN_SITE","target":"sites","label":"Site/Location Master"},
+  {"code":"WAREHOUSE","target":"warehouses","label":"Warehouse Master"},
+  {"code":"ADMIN_USER","target":"users","label":"User Master"},
+  {"code":"ADMIN_MENU","target":"menus","label":"Menu Master"},
+  {"code":"ADMIN_ROLE","target":"roles","label":"Role Master"},
+  {"code":"ADMIN_USER_ROLE","target":"user-roles","label":"User Role Association Master"}
+]
