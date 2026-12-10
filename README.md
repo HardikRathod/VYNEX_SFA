@@ -13,7 +13,7 @@ npm run dev
 
 Open http://127.0.0.1:5173. Without an environment file, the development server uses sample records, and edits persist only in this browser. Use `VITE_DEMO_MODE=true` explicitly to build a standalone demo.
 
-Sign in to the demo with **admin@example.com** and **VynexDemo2026!**.
+The demo opens directly to the workspace dashboard.
 
 ## Connect a live workspace
 

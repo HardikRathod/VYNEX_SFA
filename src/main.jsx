@@ -29,11 +29,9 @@ function Brand() {
 function Status({value}) {
   return <span className={cx('status',value)}><span/>{value === 'active' ? 'Active' : 'Inactive'}</span>;
 }
-const demoLogin = {email:'admin@example.com',password:'VynexDemo2026!'};
-const demoSessionKey = 'vynex-sfa-demo-session';
-const demoSession = {user:{id:'demo-admin',email:demoLogin.email}};
+const demoSession = {user:{id:'demo-admin'}};
 
-function SignIn({onDemoSignIn}) {
+function SignIn() {
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   async function submit(event) {
@@ -41,14 +39,6 @@ function SignIn({onDemoSignIn}) {
     const form = new FormData(event.currentTarget);
     const email = form.get('email');
     const password = form.get('password');
-    if (demo) {
-      if (email.trim().toLowerCase() === demoLogin.email && password === demoLogin.password) {
-        onDemoSignIn();
-      } else {
-        setError('Incorrect demo email or password.');
-      }
-      return;
-    }
     setBusy(true);
     setError('');
     try {
@@ -65,14 +55,11 @@ function SignIn({onDemoSignIn}) {
     <label className="form-label">Password<input className="form-control" name="password" type="password" autoComplete="current-password" required/></label>
     {error && <div role="alert" className="alert alert-danger">{error}</div>}
     <button className="btn btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-    {demo && <button type="button" className="btn btn-outline-secondary" onClick={onDemoSignIn}>Sign in as demo administrator</button>}
   </form></div>;
 }
 
 function App() {
-  const [session,setSession] = useState(()=>demo
-    ? (sessionStorage.getItem(demoSessionKey) ? demoSession : null)
-    : undefined);
+  const [session,setSession] = useState(demo ? demoSession : undefined);
   const [route,setRoute] = useState(readRoute);
   const [nav,setNav] = useState(false);
   const [profile,setProfile] = useState(false);
@@ -100,10 +87,7 @@ function App() {
     return () => {current = false;};
   },[session,days,version]);
   if (session === undefined) return <div className="p-4" role="status">Loading workspace…</div>;
-  if (!session) return <SignIn onDemoSignIn={()=>{
-    sessionStorage.setItem(demoSessionKey,'1');
-    setSession(demoSession);
-  }}/>;
+  if (!session) return <SignIn/>;
   const workspace = stats?.owner === session.user.id ? stats : null;
   const allowed = workspace?.allowed || [];
   const navigation = [...(workspace?.navigation || [])].sort((a,b) =>
@@ -147,12 +131,7 @@ function App() {
           </form>
           <div className="profile"><button className="profile-btn" onClick={() => setProfile(!profile)} aria-expanded={profile}><span className="avatar">{demo ? 'AM' : identity?.slice(0,2).toUpperCase()}</span><span className="identity">{identity}</span><Icons.ChevronDown size={14}/></button>
             {profile && <div className="dropdown-panel"><span>{demo ? 'Demo administrator' : identity}</span>
-              <button onClick={()=>{
-                if (!demo) {auth.auth.signOut();return;}
-                sessionStorage.removeItem(demoSessionKey);
-                setProfile(false);
-                setSession(null);
-              }}>Sign out</button>
+              {!demo && <button onClick={()=>auth.auth.signOut()}>Sign out</button>}
             </div>}
           </div>
         </div>
