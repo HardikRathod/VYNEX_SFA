@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useId,useRef,useState} from 'react';
 import {ChevronDown,Plus} from 'lucide-react';
 import BranchMap from './BranchMap';
-import {list,getRecord,listCodeTypes,isDuplicateCode,listCompanyCurrencies,put} from './data';
+import {demo,list,getRecord,listCodeTypes,isDuplicateCode,listCompanyCurrencies,put,setLoginPassword} from './data';
 import {initialMaster,masterValues,masters,packageMaster,routes} from './master-data';
 import {BankDetailsGrid,RolePermissions} from './MasterGrids';
 import modules from '../modules.json';
@@ -485,6 +485,7 @@ export default function MasterEditor({module,caption,row,save,close,allowed,defa
       <button type="submit" className="admin-primary" disabled={busy}>{busy ? 'Saving…' : 'Save record'}</button>
     </div>
   </form>
+  {!linked && !demo && module === 'users' && original?.auth_id && <LoginPasswordForm user={original}/>}
   {linked && <section aria-labelledby={linkedId}>
     <h2 className="linked-master-heading" ref={linkedHeading} id={linkedId} tabIndex={-1}>{masters[linked.field.source].title}</h2>
     <MasterEditor key={linked.field.key} module={linked.field.source} caption={masters[linked.field.source].title}
@@ -492,4 +493,40 @@ export default function MasterEditor({module,caption,row,save,close,allowed,defa
       defaults={linked.defaults} onRelatedSave={relatedSaved}/>
   </section>}
   </>;
+}
+
+function LoginPasswordForm({user}) {
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const [saved,setSaved] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setError('');
+    setSaved(false);
+    setBusy(true);
+    try {
+      await setLoginPassword(user.id,new FormData(form).get('password'));
+      form.reset();
+      setSaved(true);
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form className="admin-editor" onSubmit={submit}>
+    <h3>Login password</h3>
+    <p>Set the password for {user.email}.</p>
+    <label className="admin-field">New password
+      <input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required disabled={busy}/>
+    </label>
+    {error && <p role="alert" className="admin-error">{error}</p>}
+    {saved && <p role="status">Login password updated.</p>}
+    <div className="admin-actions">
+      <button type="submit" className="admin-primary" disabled={busy}>{busy ? 'Updating…' : 'Set login password'}</button>
+    </div>
+  </form>;
 }

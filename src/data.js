@@ -77,6 +77,10 @@ async function request(path, options = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+export function setLoginPassword(id,password) {
+  return request('/users/' + id + '/login-password',{method:'PUT',body:JSON.stringify({password})});
+}
+
 export async function listCodeTypes(query = '') {
   const search = query.trim().slice(0,160);
   if (!demo) return request('/code-types?' + new URLSearchParams({q:search}));

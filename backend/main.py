@@ -14,7 +14,7 @@ from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel, Field, JsonValue
+from pydantic import BaseModel, Field, JsonValue, SecretStr
 
 from .master_fields import ALIASES, MASTERS, parse_master, scalar
 
@@ -104,6 +104,54 @@ class Record(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     status: str = Field(pattern="^(active|inactive)$")
     details: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class LoginPassword(BaseModel):
+    password: SecretStr
+
+
+@app.put("/api/users/{record_id}/login-password", status_code=204)
+def set_login_password(record_id: int, body: LoginPassword, allowed=Depends(permitted)):
+    check("users", allowed)
+    password = body.password.get_secret_value()
+    if not 8 <= len(password) <= 128:
+        raise HTTPException(422, "Use a password between 8 and 128 characters.")
+    key = os.environ.get("SUPABASE_SECRET_KEY")
+    if not key:
+        raise HTTPException(503, "Login password management is not configured.")
+
+    with app.state.db.connection() as conn:
+        row = conn.execute(
+            "select details from vynex.records where module='users' and id=%s", (record_id,)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "User record not found.")
+    details = row["details"]
+    try:
+        auth_id = UUID(details.get("auth_id") or "")
+    except ValueError:
+        raise HTTPException(409, "Link this user to a Supabase Auth account first.")
+
+    url = PROJECT.rstrip("/") + f"/auth/v1/admin/users/{auth_id}"
+    headers = {"apikey": key}
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"] = "Bearer " + key
+    try:
+        account = app.state.auth.get(url, headers=headers)
+        if account.status_code == 404:
+            raise HTTPException(409, "The linked Supabase Auth account was not found.")
+        if not account.is_success:
+            raise HTTPException(503, "The authentication service could not verify the linked account.")
+        email = account.json().get("email")
+        if not email or email.casefold() != (details.get("email") or "").casefold():
+            raise HTTPException(409, "The user record email must match the linked Auth account.")
+        result = app.state.auth.put(url, headers=headers, json={"password": password})
+    except (httpx.RequestError, ValueError):
+        raise HTTPException(503, "The authentication service is unavailable.")
+    if result.status_code in {400, 422}:
+        raise HTTPException(422, "Supabase rejected the password. Check the project's password requirements.")
+    if not result.is_success:
+        raise HTTPException(503, "The authentication service could not update the password.")
 
 
 @app.get("/api/code-types")
